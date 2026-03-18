@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block title %}{{ record.title[:40] }} - {{ site_name }}{% endblock %}
+
+{% block content %}
+<style>
+.back-link { display: inline-flex; align-items: center; gap: 0.25rem; color: var(--accent); font-size: 0.875rem; margin-bottom: 2rem; text-decoration: none; }
+.back-link:hover { text-decoration: underline; }
+.detail-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; max-width: 720px; }
+.detail-header { display: flex; align-items: center; gap: 0.75rem; padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border); }
+.detail-author-block { flex: 1; }
+.detail-author { font-weight: 600; font-size: 0.95rem; color: var(--text); }
+.detail-date { font-size: 0.8rem; color: var(--muted); margin-top: 0.1rem; }
+.detail-body { padding: 1.5rem; }
+.detail-title { font-size: 1.2rem; font-weight: 700; color: var(--text); line-height: 1.45; margin-bottom: 1.25rem; }
+.detail-section { margin-bottom: 1.25rem; }
+.detail-section-label { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 0.375rem; }
+.detail-comment { background: var(--bg); border-left: 4px solid var(--accent); border-radius: 0 8px 8px 0; padding: 0.75rem 1rem; font-size: 0.9rem; line-height: 1.6; color: var(--text); }
+.detail-tags { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.tag { display: inline-block; background: var(--accent); color: #fff; padding: 0.25rem 0.625rem; border-radius: 999px; font-size: 0.75rem; font-weight: 500; }
+.detail-images { display: grid; gap: 0.5rem; margin-bottom: 1.25rem; }
+.detail-images.grid-1 { grid-template-columns: 1fr; }
+.detail-images.grid-2 { grid-template-columns: 1fr 1fr; }
+.detail-images.grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+.detail-images.grid-4plus { grid-template-columns: 1fr 1fr 1fr; }
+.detail-images img { width: 100%; height: 220px; object-fit: cover; border-radius: 8px; cursor: pointer; transition: opacity 0.2s; }
+.detail-images img:hover { opacity: 0.85; }
+.detail-footer { padding: 1.25rem 1.5rem; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+.weibo-btn { display: inline-flex; align-items: center; gap: 0.375rem; background: #e6162d; color: #fff; padding: 0.5rem 1.25rem; border-radius: 999px; font-size: 0.875rem; font-weight: 600; text-decoration: none; transition: opacity 0.2s; }
+.weibo-btn:hover { opacity: 0.85; text-decoration: none; }
+.meta-info { font-size: 0.8rem; color: var(--muted); }
+</style>
+
+<a href="{{ base_url }}/" class="back-link">← 返回收藏</a>
+
+<div class="detail-card">
+  <div class="detail-header">
+    <div class="detail-author-block">
+      <div class="detail-author">{{ record.author if record.author else '未知作者' }}</div>
+      <div class="detail-date">{% if record.created_time %}发布于 {{ record.created_time[:10] }}{% endif %}</div>
+    </div>
+  </div>
+
+  <div class="detail-body">
+    <h1 class="detail-title">{{ record.title }}</h1>
+
+    {% if record.images %}
+    {% set img_count = record.images|length %}
+    <div class="detail-section">
+      <div class="detail-section-label">图片 ({{ img_count }})</div>
+      {% if img_count == 1 %}
+      <div class="detail-images grid-1">
+        <img src="{{ record.images[0].url }}" alt="{{ record.title }}" loading="lazy">
+      </div>
+      {% elif img_count == 2 %}
+      <div class="detail-images grid-2">
+        {% for img in record.images %}<img src="{{ img.url }}" alt="{{ record.title }}" loading="lazy">{% endfor %}
+      </div>
+      {% elif img_count <= 4 %}
+      <div class="detail-images grid-3">
+        {% for img in record.images %}<img src="{{ img.url }}" alt="{{ record.title }}" loading="lazy">{% endfor %}
+      </div>
+      {% else %}
+      <div class="detail-images grid-4plus">
+        {% for img in record.images %}<img src="{{ img.url }}" alt="{{ record.title }}" loading="lazy">{% endfor %}
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    {% if record.review or record.comment %}
+    <div class="detail-section">
+      <div class="detail-section-label">我的评论</div>
+      <div class="detail-comment">{{ record.review or record.comment }}</div>
+    </div>
+    {% endif %}
+
+    {% if record.tags %}
+    <div class="detail-section">
+      <div class="detail-section-label">标签</div>
+      <div class="detail-tags">
+        {% for tag in record.tags %}<span class="tag">{{ tag }}</span>{% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="detail-footer">
+    <span class="meta-info">
+      {% if record.comment_time %}评论于 {{ record.comment_time[:10] }}{% endif %}
+    </span>
+    {% if record.link %}
+    <a href="{{ record.link }}" target="_blank" rel="noopener" class="weibo-btn">
+      在微博打开 ↗
+    </a>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

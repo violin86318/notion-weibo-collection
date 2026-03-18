@@ -1,0 +1,13 @@
+{% macro truncate(text, length=150) %}
+{{- (text | replace('<', ' <') | striptags)[:length] -}}{% if text | replace('<', ' <') | striptags | length > length %}...{% endif %}
+{% endmacro %}
+
+{% macro render_categories(categories) %}
+{% if categories %}
+<div class="card-tags">
+    {% for cat in categories %}
+    <span class="card-tag">{{ cat }}</span>
+    {% endfor %}
+</div>
+{% endif %}
+{% endmacro %}
