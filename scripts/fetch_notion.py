@@ -24,8 +24,15 @@ except ImportError:
 
 try:
     import requests
+    from requests.adapters import HTTPAdapter
 except ImportError:
     print("ERROR: requests not installed. Run: pip install requests", file=sys.stderr)
+    sys.exit(1)
+
+try:
+    from urllib3.util.retry import Retry
+except ImportError:
+    print("ERROR: urllib3 not installed. Run: pip install urllib3", file=sys.stderr)
     sys.exit(1)
 
 
@@ -39,6 +46,9 @@ _blocks_cache: TTLCache = TTLCache(maxsize=1000, ttl=45 * 60)
 
 NOTION_API = "https://api.notion.com/v1"
 NOTION_VERSION = "2022-06-28"
+REQUEST_TIMEOUT = 60
+MAX_RETRIES = 5
+BACKOFF_FACTOR = 2
 
 
 @dataclass
@@ -48,6 +58,21 @@ class NotionClient:
     token: str
     session: requests.Session = field(default_factory=requests.Session)
 
+    def __post_init__(self) -> None:
+        retry = Retry(
+            total=MAX_RETRIES,
+            connect=MAX_RETRIES,
+            read=MAX_RETRIES,
+            status=MAX_RETRIES,
+            backoff_factor=BACKOFF_FACTOR,
+            status_forcelist=(408, 429, 500, 502, 503, 504),
+            allowed_methods=("GET", "POST"),
+            respect_retry_after_header=True,
+        )
+        adapter = HTTPAdapter(max_retries=retry)
+        self.session.mount("https://", adapter)
+        self.session.mount("http://", adapter)
+
     def _headers(self) -> dict[str, str]:
         return {
             "Authorization": f"Bearer {self.token}",
@@ -56,14 +81,25 @@ class NotionClient:
         }
 
     def _get(self, url: str, params: dict | None = None) -> dict:
-        resp = self.session.get(url, headers=self._headers(), params=params, timeout=30)
-        resp.raise_for_status()
-        return resp.json()
+        return self._request_json("GET", url, params=params)
 
     def _post(self, url: str, body: dict) -> dict:
-        resp = self.session.post(url, headers=self._headers(), json=body, timeout=30)
-        resp.raise_for_status()
-        return resp.json()
+        return self._request_json("POST", url, json=body)
+
+    def _request_json(self, method: str, url: str, **kwargs: Any) -> dict:
+        try:
+            resp = self.session.request(
+                method,
+                url,
+                headers=self._headers(),
+                timeout=REQUEST_TIMEOUT,
+                **kwargs,
+            )
+            resp.raise_for_status()
+            return resp.json()
+        except requests.RequestException as e:
+            print(f"Notion API request failed: {method} {url} -> {e}", file=sys.stderr)
+            raise
 
     # ------------------------------------------------------------------
     # Public API
